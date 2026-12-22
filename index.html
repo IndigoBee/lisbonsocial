@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lisbon social events</title>
-<meta name="claude:search" content="An agenda of upcoming social events in Lisbon collected from Luma, Meetup, Eventbrite and Visit Lisboa, refreshed daily. Browse events day by day as cards, filter by source, sign-ups and day, open the venue in Google Maps, copy an event link or go to its registration page. A what's on listing or city events calendar with a light, editorial look.">
+<meta name="claude:search" content="An agenda of upcoming social events in Lisbon collected from Luma, Meetup, Eventbrite and Visit Lisboa, refreshed daily. Scan events day by day as a simple list of rows, filter by sign-ups and day, open a venue in Google Maps, copy an event link, or click a row to go to its registration page. A what's on listing or city events calendar with a clean white, minimal look.">
 <style>
   :root { color-scheme: light dark;
-    --color-bg: #f7f6f3; --color-panel: #ffffff; --color-fg: #1c1b19; --color-fg-muted: #6b6963; --color-border-line: #e4e2dc;
+    --color-bg: #ffffff; --color-panel: #f6f6f5; --color-fg: #1c1b19; --color-fg-muted: #6b6963; --color-border-line: #e4e2dc;
     --color-ok: #1f7a3d; --color-bad: #b3372f; --color-warn: #8a5a00;
     --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-anthropic-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
@@ -90,7 +90,16 @@
   .lx-flag-bad { color: var(--color-bad); } .lx-flag-warn { color: var(--color-warn); } .lx-flag-soft { color: var(--lx-soft); }
   .lx-card h4 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); line-height: 1.3; overflow-wrap: anywhere; }
   .lx-card h4 a { color: inherit; text-decoration: none; }
-  .lx-card h4 a:hover { text-decoration: underline; }
+  .lx-card h4 a:hover { text-decoration: none; }
+  .lx-card { position: relative; transition: box-shadow .15s, transform .15s; }
+  .lx-card:hover { box-shadow: 0 4px 16px rgba(0, 0, 0, .10); transform: translateY(-1px); }
+  .lx-card h4 a::after { content: ""; position: absolute; inset: 0; border-radius: var(--cds-radius); }
+  .lx-card h4 a:focus-visible { outline: none; }
+  .lx-card h4 a:focus-visible::after { outline: 2px solid var(--lx-ink); outline-offset: 2px; }
+  .lx-card .lx-acts { position: relative; z-index: 1; }
+  .lx-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; border: 1px solid var(--lx-line); border-radius: 999px; color: var(--lx-ink); background: transparent; }
+  .lx-icon:hover { border-color: var(--lx-soft); }
+  .lx-icon:focus-visible { outline: 2px solid var(--lx-ink); outline-offset: 2px; }
   .lx-meta { margin: 0; font-size: var(--cds-font-size-body); color: var(--lx-soft); overflow-wrap: anywhere; }
   .lx-meta b { color: var(--lx-ink); font-weight: var(--cds-font-weight-medium); }
   .lx-sum { margin: 0; font-size: var(--cds-font-size-caption); color: var(--lx-soft); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -123,21 +132,54 @@
   .lx-mini a:hover { text-decoration: underline; }
   .lx-mini span { font-size: var(--cds-font-size-caption); color: var(--lx-soft); }
 
+
+  /* Row layout: events as scannable lines instead of cards. */
+  .lx-list { display: flex; flex-direction: column; gap: 0; }
+  .lx-card { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; grid-template-areas: "when main info acts"; grid-template-rows: auto; align-items: center; gap: 4px var(--cds-gap-md);
+    background: transparent; border: 0; border-radius: 8px; padding: 9px 6px; transition: background .12s; }
+  .lx-card:hover { background: var(--lx-card); box-shadow: none; transform: none; }
+  .lx-card h4 a::after { border-radius: 8px; }
+  .lx-when b { font-size: var(--cds-font-size-body); }
+  .lx-main { grid-area: main; flex-direction: row; align-items: baseline; gap: 10px; min-width: 0; }
+  .lx-card h4 { font-size: var(--cds-font-size-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+  .lx-host { font-size: var(--cds-font-size-caption); color: var(--lx-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 0; }
+  .lx-info { grid-area: info; display: flex; align-items: center; gap: var(--cds-gap-md); min-width: 0; }
+  .lx-tags { grid-area: auto; width: 190px; flex: none; justify-content: flex-start; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+  .lx-facts { width: 230px; flex: none; flex-wrap: nowrap; white-space: nowrap; align-items: center; }
+  .lx-price { font-size: var(--cds-font-size-body); width: 74px; flex: none; overflow: hidden; text-overflow: ellipsis; }
+  .lx-price-na { font-size: var(--cds-font-size-caption); }
+  .lx-going { flex-wrap: nowrap; }
+  .lx-bar { width: 44px; }
+  .lx-card .lx-acts { grid-area: acts; flex-wrap: nowrap; }
+  .lx-copy { padding: 5px 10px; }
+  .lx-icon { width: 28px; height: 28px; }
+  @media (max-width: 900px) {
+    .lx-card { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-areas: "when main acts" "when info info"; align-items: start; }
+    .lx-main { flex-direction: column; gap: 0; }
+    .lx-card h4 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .lx-host { flex: none; max-width: 100%; }
+    .lx-info { flex-wrap: wrap; gap: 2px 12px; }
+    .lx-tags, .lx-facts, .lx-price { width: auto; }
+  }
+  .lx-day h3 { font-family: var(--font-anthropic-sans); font-size: 1.0625rem; font-weight: 400; }
+  .lx-day h3 b { font-weight: 600; color: var(--lx-ink); }
+  .lx-day h3 i { font-style: normal; color: var(--lx-soft); margin-left: 6px; }
+  .lx-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+  .lx-top .lx-title { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; flex: 0 1 auto; min-width: 0; }
+  .lx-top .lx-note { flex: none; max-width: none; white-space: nowrap; line-height: 1.2; padding-right: 2px; font-size: 0.75rem; }
+  .lx { gap: var(--cds-gap-lg); }
   @media print { .lx-filters, .lx-cta { display: none; } }
 </style>
 </head>
 <body>
 <main class="lx-page">
 <div class="lx">
-  <header class="lx-head" id="intro">
-    <p class="lx-kicker">Lisboa · what's on</p>
+  <header class="lx-top" id="intro">
     <h1 class="lx-title">Lisbon social events</h1>
-    <p class="lx-note" id="refreshed">Last refreshed <span data-draw="fresh" data-source="events">—</span>, Lisbon time.</p>
-    <div class="lx-tiles" aria-hidden="true"></div>
+    <p class="lx-note" id="refreshed">Updated <span data-draw="fresh" data-source="events">—</span></p>
   </header>
 
   <section id="agenda" class="lx-head">
-    <h2 class="lx-h2">Agenda</h2>
     <div class="lx-filters">
       <div class="lx-group" role="group" aria-label="View">
         <button type="button" class="lx-chip" data-view="foryou" aria-pressed="true">For you</button>
@@ -145,16 +187,9 @@
       </div>
       <div class="lx-group">
         <button type="button" class="lx-chip" data-toggle="lx-filterbox" aria-expanded="false" aria-pressed="false">More filters and search</button>
-        <button type="button" class="lx-chip" data-toggle="lx-overview" aria-expanded="false" aria-pressed="false">Numbers and chart</button>
       </div>
     </div>
     <div class="lx-filters">
-      <div class="lx-group" role="group" aria-label="Sources">
-        <button type="button" class="lx-chip" data-src="Luma" aria-pressed="true"><i class="lx-dot"></i>Luma</button>
-        <button type="button" class="lx-chip" data-src="Meetup" aria-pressed="true"><i class="lx-dot"></i>Meetup</button>
-        <button type="button" class="lx-chip" data-src="Eventbrite" aria-pressed="true"><i class="lx-dot"></i>Eventbrite</button>
-        <button type="button" class="lx-chip" data-src="Visit Lisboa" aria-pressed="true"><i class="lx-dot"></i>Visit Lisboa</button>
-      </div>
       <div class="lx-group" role="group" aria-label="Sign-ups">
         <button type="button" class="lx-chip" data-going="" aria-pressed="true">Any sign-ups</button>
         <button type="button" class="lx-chip" data-going="5+" aria-pressed="false">5+</button>
@@ -164,16 +199,23 @@
       <div class="lx-group" role="group" aria-label="When">
         <button type="button" class="lx-chip" data-when="" aria-pressed="true">Any day</button>
         <button type="button" class="lx-chip" data-when="today" aria-pressed="false">Today</button>
-        <button type="button" class="lx-chip" data-when="week" aria-pressed="false">This week</button>
         <button type="button" class="lx-chip" data-when="weekend" aria-pressed="false">Weekend</button>
+        <button type="button" class="lx-chip" data-when="nextweek" aria-pressed="false">Next week</button>
       </div>
     </div>
     <div class="lx-head" id="lx-filterbox" hidden>
       <p class="lx-note" id="foryou-note">For you keeps founder, startup, tech and networking events, walks, hikes and sports, and anything with <span data-draw="crowd">—</span> or more sign-ups. Tours, pub crawls, fado dinners and kids' activities are left out. Press Show all to see everything.</p>
       <div class="lx-filters">
+        <div class="lx-group" role="group" aria-label="Sources">
+          <button type="button" class="lx-chip" data-src="Luma" aria-pressed="true"><i class="lx-dot"></i>Luma</button>
+          <button type="button" class="lx-chip" data-src="Meetup" aria-pressed="true"><i class="lx-dot"></i>Meetup</button>
+          <button type="button" class="lx-chip" data-src="Eventbrite" aria-pressed="true"><i class="lx-dot"></i>Eventbrite</button>
+          <button type="button" class="lx-chip" data-src="Visit Lisboa" aria-pressed="true"><i class="lx-dot"></i>Visit Lisboa</button>
+        </div>
         <div class="lx-group">
           <button type="button" class="lx-chip" data-free aria-pressed="false">Free only</button>
           <button type="button" class="lx-chip" data-open aria-pressed="false">Hide sold out</button>
+          <button type="button" class="lx-chip" data-toggle="lx-overview" aria-expanded="false" aria-pressed="false">Numbers and chart</button>
         </div>
       </div>
       <div class="lx-filters">
@@ -305,7 +347,11 @@
     const g = dash.data('events');
     const last = g.status === 'ok' ? d3.max(g.data, (r) => r.collected_at || '') : '';
     const when = last ? new Date(last) : null;
-    el.textContent = when && !isNaN(when) ? fmtFresh.format(when) : '—';
+    if (!when || isNaN(when)) { el.textContent = '—'; el.removeAttribute('title'); return; }
+    const mins = Math.max(0, Math.round((Date.now() - when.getTime()) / 60000));
+    const hours = Math.round(mins / 60), days = Math.round(mins / 1440);
+    el.textContent = mins < 1 ? 'just now' : mins < 60 ? mins + ' min ago' : hours < 24 ? hours + (hours === 1 ? ' hour ago' : ' hours ago') : days + (days === 1 ? ' day ago' : ' days ago');
+    el.title = fmtFresh.format(when) + ', Lisbon time';
   });
 
   dash.calc('summary', {
@@ -355,7 +401,7 @@
     if (st.when === 'today') return r.date === t;
     const dow = (toUTC(t).getUTCDay() + 6) % 7;
     const sunday = addDays(t, 6 - dow);
-    if (st.when === 'week') return r.date <= sunday;
+    if (st.when === 'nextweek') return r.date > sunday && r.date <= addDays(sunday, 7);
     if (st.when === 'weekend') return r.date >= addDays(sunday, -2) && r.date <= sunday;
     return true;
   }
@@ -426,6 +472,18 @@
   // Listing descriptions arrive with Markdown marks; show them as plain text.
   const mdStrip = (s) => String(s).replace(/\\([\\`*_{}\[\]()#+\-.!|>~])/g, '$1').replace(/!?\[([^\]]*)\]\((?:[^()\s]|\([^()]*\))*\)/g, '$1').replace(/\[([^\]]*)$/, '$1').replace(/<\/?[a-z][^>]*>/gi, '').replace(/(^|\s)#{1,6}\s+/g, '$1').replace(/`/g, '');
   const mdParts = (s) => mdStrip(s).split(/\*\*|__/).map((p, i) => [i % 2 === 1, p.replace(/\*+/g, '')]).filter((x) => x[1]);
+  function mapBtn(r) {
+    const a = h('a', 'lx-icon'); a.href = mapsUrl(r); a.target = '_blank'; a.rel = 'noopener';
+    const where = [r.venue, r.address && r.address !== r.venue ? r.address : ''].filter(Boolean).join(', ') || r.area;
+    a.title = 'Open in Google Maps: ' + where; a.setAttribute('aria-label', 'Open location in Google Maps: ' + where);
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '16'); svg.setAttribute('height', '16'); svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+    const pin = document.createElementNS(NS, 'path'); pin.setAttribute('d', 'M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z');
+    const dot = document.createElementNS(NS, 'circle'); dot.setAttribute('cx', '12'); dot.setAttribute('cy', '10'); dot.setAttribute('r', '2.5');
+    svg.append(pin, dot); a.append(svg);
+    return a;
+  }
   function card(r, showDate) {
     const a = h('article', 'lx-card'); a.style.setProperty('--lx-c', colorOf(r.source));
     const when = h('div', 'lx-when');
@@ -438,18 +496,11 @@
     const title = h('h4'), url = safe(r.url);
     if (url) { const l = h('a', null, r.title); l.href = url; l.target = '_blank'; l.rel = 'noopener'; title.append(l); } else title.textContent = r.title;
     mark(title, r.id, 'title');
-    const meta = h('p', 'lx-meta');
-    const place = [r.address && r.address !== r.venue ? r.address : '', r.area && !(r.address || '').includes(r.area) ? r.area : ''].filter(Boolean).join(', ');
-    if (r.venue || place) {
-      const where = h('a', 'lx-map'); where.href = mapsUrl(r); where.target = '_blank'; where.rel = 'noopener'; where.title = 'Open in Google Maps';
-      if (r.venue) where.append(h('b', null, r.venue));
-      if (place) where.append(document.createTextNode((r.venue ? ' · ' : '') + place));
-      meta.append(where);
-    }
-    if (r.host) meta.append(document.createTextNode((r.venue || place ? ' · ' : '') + 'by ' + r.host));
-    main.append(title, meta);
-    if (r.summary) { const sum = h('p', 'lx-sum'); sum.textContent = mdParts(r.summary).map((x) => x[1]).join('').replace(/\s+/g, ' ').trim(); main.append(sum); }
-    const side = h('div', 'lx-side'), facts = h('div', 'lx-facts');
+    const hasWhere = !!(r.venue || r.address || r.area);
+    main.append(title);
+    const whereText = r.venue || r.area || r.address;
+    if (whereText) main.append(h('span', 'lx-host', whereText));
+    const info = h('div', 'lx-info'), facts = h('div', 'lx-facts');
     facts.append(mark(h('span', 'lx-price' + (r.price_eur === 0 ? ' lx-price-free' : r.price_eur == null ? ' lx-price-na' : ''), r.price_eur == null ? 'Price on listing' : r.price_label), r.id, 'price_label'));
     const going = h('div', 'lx-going');
     if (r.going != null) {
@@ -459,9 +510,11 @@
       else if (r.spots_left != null && r.spots_left > 0) going.append(h('span', null, num(r.spots_left) + ' spots left'));
     } else going.append(h('span', null, r.source === 'Luma' ? 'Guest list hidden' : 'Sign-ups not public'));
     facts.append(going);
-    side.append(facts);
-    if (url) { const c = h('a', 'lx-cta', (CTA[r.source] || 'Open') + ' →'); c.href = url; c.target = '_blank'; c.rel = 'noopener'; const acts = h('div', 'lx-acts'); acts.append(copyBtn(url, r.title), c); side.append(acts); }
-    a.append(when, tags, main, side);
+    info.append(tags, facts);
+    const acts = h('div', 'lx-acts');
+    if (hasWhere) acts.append(mapBtn(r));
+    if (url) acts.append(copyBtn(url, r.title));
+    a.append(when, main, info, acts);
     return a;
   }
 
@@ -476,8 +529,10 @@
     if (st.sort === 'date') {
       const t = today();
       d3.groups(rows, (r) => r.date).sort((a, b) => d3.ascending(a[0], b[0])).forEach(([d, list]) => {
-        const head = h('div', 'lx-day'); head.append(h('h3', null, fmtDay(toUTC(d))));
-        if (d === t) head.append(h('em', null, 'Today')); else if (d === addDays(t, 1)) head.append(h('em', null, 'Tomorrow'));
+        const head = h('div', 'lx-day'), dt = toUTC(d), otherYear = dt.getUTCFullYear() !== toUTC(t).getUTCFullYear();
+        const label = d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : d3.utcFormat(otherYear ? '%b %-d, %Y' : '%b %-d')(dt);
+        const h3 = h('h3'); h3.append(h('b', null, label), document.createTextNode(' '), h('i', null, d3.utcFormat('%A')(dt)));
+        head.append(h3);
         head.append(h('span', null, list.length + (list.length === 1 ? ' event' : ' events')));
         out.push(head);
         list.sort((a, b) => d3.ascending(a.time || '99', b.time || '99')).forEach((r) => out.push(card(r, false)));
@@ -546,6 +601,7 @@
 
   dash.all();
   dash.load();
+  setInterval(() => dash.draw('fresh'), 60000);
   let lxW = window.innerWidth;
   window.addEventListener('resize', () => { if (window.innerWidth !== lxW) { lxW = window.innerWidth; dash.draw('days'); } });
 </script>
