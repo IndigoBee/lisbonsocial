@@ -161,6 +161,16 @@
     .lx-info { flex-wrap: wrap; gap: 2px 12px; }
     .lx-tags, .lx-facts, .lx-price { width: auto; }
   }
+  .lx-card { grid-template-columns: 92px minmax(0, 1fr) auto auto; }
+  .lx-when { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .lx-when .lx-src { font-size: var(--cds-font-size-caption); font-weight: 400; color: var(--lx-soft); white-space: nowrap; }
+  .lx-when .lx-dot { width: 7px; height: 7px; }
+  .lx-tags { width: 118px; }
+  @media (max-width: 900px) {
+    .lx-card { grid-template-columns: 88px minmax(0, 1fr) auto; }
+    .lx-tags { width: auto; }
+    .lx-tags:empty { display: none; }
+  }
   .lx-day h3 { font-family: var(--font-anthropic-sans); font-size: 1.0625rem; font-weight: 400; }
   .lx-day h3 b { font-weight: 600; color: var(--lx-ink); }
   .lx-day h3 i { font-style: normal; color: var(--lx-soft); margin-left: 6px; }
@@ -491,7 +501,7 @@
     if (showDate) when.append(h('span', null, fmtShort(toUTC(r.date))));
     const main = h('div', 'lx-main'), tags = h('div', 'lx-tags');
     const src = h('span', 'lx-src'); src.append(h('i', 'lx-dot'), document.createTextNode(r.source));
-    tags.append(src, h('span', null, r.category));
+    when.append(src);
     if (r.status) tags.append(mark(h('span', 'lx-flag ' + (r.status === 'Sold out' || r.status === 'Closed' ? 'lx-flag-bad' : r.status === 'Approval needed' ? 'lx-flag-soft' : 'lx-flag-warn'), r.status), r.id, 'status'));
     const title = h('h4'), url = safe(r.url);
     if (url) { const l = h('a', null, r.title); l.href = url; l.target = '_blank'; l.rel = 'noopener'; title.append(l); } else title.textContent = r.title;
