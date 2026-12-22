@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lisbon social events</title>
+<meta name="claude:search" content="An agenda of upcoming social events in Lisbon collected from Luma, Meetup, Eventbrite and Visit Lisboa, refreshed daily. Browse events day by day as cards, filter by source, sign-ups and day, open the venue in Google Maps, copy an event link or go to its registration page. A what's on listing or city events calendar with a light, editorial look.">
+<style>
+  :root { color-scheme: light dark;
+    --color-bg: #f7f6f3; --color-panel: #ffffff; --color-fg: #1c1b19; --color-fg-muted: #6b6963; --color-border-line: #e4e2dc;
+    --color-ok: #1f7a3d; --color-bad: #b3372f; --color-warn: #8a5a00;
+    --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-anthropic-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --cds-gap-sm: 10px; --cds-gap-md: 16px; --cds-gap-lg: 24px; --cds-gap-xl: 32px;
+    --cds-pad-md: 14px; --cds-pad-lg: 18px; --cds-pad-xl: 28px; --cds-radius: 12px;
+    --cds-font-size-caption: 0.8125rem; --cds-font-size-body: 0.9375rem; --cds-font-size-heading: 1.0625rem; --cds-font-weight-medium: 550;
+    --cds-text-secondary: #6b6963; --cds-surface-popover: #ffffff; --cds-border: #e4e2dc; --cds-shadow-popover: 0 6px 24px rgba(0,0,0,.12); --cds-chart-axis: #cfccc4; }
+  @media (prefers-color-scheme: dark) { :root {
+    --color-bg: #1b1a18; --color-panel: #252422; --color-fg: #f2f0ea; --color-fg-muted: #a8a59d; --color-border-line: #3a3835;
+    --color-ok: #6fcf8e; --color-bad: #f0877f; --color-warn: #e6b450;
+    --cds-text-secondary: #a8a59d; --cds-surface-popover: #2c2b28; --cds-border: #3a3835; --cds-shadow-popover: 0 6px 24px rgba(0,0,0,.5); --cds-chart-axis: #4a4844; } }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--color-bg); color: var(--color-fg); line-height: 1.4; }
+  .lx-page { max-width: 1280px; margin: 0 auto; padding: 24px clamp(14px, 4vw, 40px) 56px; }
+  .dash-select { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 7px 12px; }
+  .lx-load { margin: 0; padding: var(--cds-pad-xl); text-align: center; color: var(--color-fg-muted); grid-column: 1 / -1; }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+  /* Layout idea: a calm header with four figures and a three-week strip, then one long agenda grouped by day. */
+  .lx { --lx-ink: var(--color-fg); --lx-soft: var(--color-fg-muted); --lx-line: var(--color-border-line);
+    --lx-card: var(--color-panel); --lx-c: var(--color-fg-muted);
+    font-family: var(--font-anthropic-sans); color: var(--lx-ink); display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+  .lx [hidden] { display: none !important; }
+  .lx-over { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+  .lx-head { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .lx-kicker { font-size: var(--cds-font-size-caption); letter-spacing: .14em; text-transform: uppercase; color: var(--lx-soft); margin: 0; }
+  .lx-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; margin: 0; text-wrap: balance; }
+  .lx-lead { margin: 0; max-width: 62ch; font-size: var(--cds-font-size-heading); line-height: 1.45; color: var(--lx-soft); }
+  .lx-lead b { color: var(--lx-ink); font-weight: var(--cds-font-weight-medium); }
+  .lx-tiles { height: 10px; border-radius: 5px; opacity: .55;
+    background: repeating-linear-gradient(135deg, var(--lx-line) 0 2px, transparent 2px 10px), repeating-linear-gradient(45deg, var(--lx-line) 0 2px, transparent 2px 10px); }
+
+  .lx-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+  .lx-stat { background: var(--lx-card); border: 1px solid var(--lx-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .lx-stat-n { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 2.4rem; line-height: 1; font-variant-numeric: tabular-nums; min-height: 2.4rem; }
+  .lx-stat-l { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+  .lx-stat-s { font-size: var(--cds-font-size-caption); color: var(--lx-soft); }
+
+  .lx-panel { background: var(--lx-card); border: 1px solid var(--lx-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .lx-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .lx-note { font-size: var(--cds-font-size-caption); color: var(--lx-soft); margin: 0; max-width: 70ch; line-height: 1.5; }
+  .lx-days { position: relative; min-height: 170px; }
+  .lx-days svg { display: block; width: 100%; }
+  .lx-days text { font-family: var(--font-anthropic-sans); font-size: 11px; fill: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+  .lx-days .lx-wk { fill: var(--lx-ink); font-weight: var(--cds-font-weight-medium); }
+  .lx-days .lx-col { cursor: pointer; }
+  .lx-days .lx-col:focus-visible { outline: 2px solid var(--lx-ink); outline-offset: 1px; }
+  .lx-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 8px; padding: 8px 10px; font-size: var(--cds-font-size-caption); line-height: 1.5; white-space: nowrap; z-index: 2; }
+  .lx-tip b { display: block; font-weight: var(--cds-font-weight-medium); }
+  .lx-tip span { color: var(--cds-text-secondary); display: block; }
+
+  .lx-filters { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: center; }
+  .lx-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .lx-chip { font: inherit; font-size: var(--cds-font-size-caption); color: var(--lx-ink); background: transparent; border: 1px solid var(--lx-line); border-radius: 999px; padding: 6px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .lx-chip:hover { border-color: var(--lx-soft); }
+  .lx-chip:focus-visible, .lx-search:focus-visible, .lx-cta:focus-visible, .lx-card a:focus-visible { outline: 2px solid var(--lx-ink); outline-offset: 2px; }
+  .lx-chip[aria-pressed="true"] { background: var(--lx-ink); color: var(--color-bg); border-color: var(--lx-ink); }
+  .lx-chip[data-src][aria-pressed="true"] { background: color-mix(in srgb, var(--lx-c) 16%, var(--lx-card)); color: var(--lx-ink); border-color: var(--lx-c); }
+  .lx-chip[data-src][aria-pressed="false"] { color: var(--lx-soft); }
+  .lx-chip[data-src][aria-pressed="false"] .lx-dot { opacity: .35; }
+  .lx-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lx-c); flex: none; }
+  .lx-search { font: inherit; font-size: var(--cds-font-size-body); color: var(--lx-ink); background: var(--color-bg); border: 1px solid var(--lx-line); border-radius: 999px; padding: 7px 14px; min-width: 0; flex: 1 1 180px; max-width: 320px; }
+  .lx-shown { font-size: var(--cds-font-size-caption); color: var(--lx-soft); margin: 0; }
+
+  .lx-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--cds-gap-sm); align-items: stretch; align-content: start; min-height: 320px; }
+  .lx-list > .lx-day, .lx-list > .lx-empty { grid-column: 1 / -1; }
+  .lx-day { display: flex; align-items: center; gap: 10px; margin: var(--cds-gap-lg) 0 2px; padding-bottom: 6px; border-bottom: 1px solid var(--lx-line); }
+  .lx-day h3 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 1.35rem; line-height: 1.2; margin: 0; }
+  .lx-day em { font-style: normal; line-height: 1.4; flex: none; font-size: var(--cds-font-size-caption); letter-spacing: .1em; text-transform: uppercase; color: var(--lx-ink); border: 1px solid var(--lx-ink); border-radius: 999px; padding: 1px 8px; }
+  .lx-day span { margin-left: auto; font-size: var(--cds-font-size-caption); color: var(--lx-soft); }
+  .lx-card { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "when tags" "main main" "side side"; grid-template-rows: auto 1fr auto; gap: 6px var(--cds-gap-sm); align-items: start; min-width: 0;
+    background: var(--lx-card); border: 1px solid var(--lx-line); border-left: 3px solid var(--lx-c); border-radius: var(--cds-radius); padding: var(--cds-pad-md) var(--cds-pad-lg); }
+  .lx-when { grid-area: when; font-variant-numeric: tabular-nums; display: flex; flex-direction: row; align-items: baseline; gap: 8px; }
+  .lx-when b { font-size: 1.1rem; font-weight: var(--cds-font-weight-medium); }
+  .lx-when span { font-size: var(--cds-font-size-caption); color: var(--lx-soft); }
+  .lx-main { grid-area: main; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .lx-tags { grid-area: tags; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: flex-end; font-size: var(--cds-font-size-caption); color: var(--lx-soft); }
+  .lx-src { display: inline-flex; align-items: center; gap: 6px; color: var(--lx-ink); font-weight: var(--cds-font-weight-medium); }
+  .lx-flag { border-radius: 999px; padding: 1px 8px; border: 1px solid currentColor; font-weight: var(--cds-font-weight-medium); }
+  .lx-flag-bad { color: var(--color-bad); } .lx-flag-warn { color: var(--color-warn); } .lx-flag-soft { color: var(--lx-soft); }
+  .lx-card h4 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); line-height: 1.3; overflow-wrap: anywhere; }
+  .lx-card h4 a { color: inherit; text-decoration: none; }
+  .lx-card h4 a:hover { text-decoration: underline; }
+  .lx-meta { margin: 0; font-size: var(--cds-font-size-body); color: var(--lx-soft); overflow-wrap: anywhere; }
+  .lx-meta b { color: var(--lx-ink); font-weight: var(--cds-font-weight-medium); }
+  .lx-sum { margin: 0; font-size: var(--cds-font-size-caption); color: var(--lx-soft); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .lx-side { grid-area: side; display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; text-align: left; }
+  .lx-facts { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: flex-start; }
+  .lx-map { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+  .lx-map:hover { text-decoration-style: solid; }
+  .lx-map:focus-visible { outline: 2px solid var(--lx-ink); outline-offset: 2px; }
+  .lx-mini .lx-map { text-decoration: underline dotted; font-weight: 400; font-size: var(--cds-font-size-caption); color: var(--lx-soft); }
+  .lx-price { font-size: 1.1rem; font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .lx-price-free { color: var(--color-ok); }
+  .lx-price-na { font-size: var(--cds-font-size-caption); color: var(--lx-soft); font-weight: 400; }
+  .lx-going { font-size: var(--cds-font-size-caption); color: var(--lx-soft); font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: flex-start; }
+  .lx-going b { color: var(--lx-ink); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+  .lx-bar { width: 70px; height: 5px; border-radius: 3px; background: var(--lx-line); overflow: hidden; }
+  .lx-bar i { display: block; height: 100%; background: var(--lx-c); border-radius: 3px; }
+  .lx-cta { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-bg); background: var(--lx-ink); border-radius: 999px; padding: 7px 14px; text-decoration: none; white-space: nowrap; }
+  .lx-cta:hover { opacity: .85; }
+  .lx-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+  .lx-copy { font: inherit; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--lx-ink); background: transparent; border: 1px solid var(--lx-line); border-radius: 999px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+  .lx-copy:hover { border-color: var(--lx-soft); }
+  .lx-copy:focus-visible { outline: 2px solid var(--lx-ink); outline-offset: 2px; }
+  .lx-mini .lx-copy { align-self: flex-start; margin-top: 4px; padding: 4px 10px; }
+  @media print { .lx-copy { display: none; } }
+  .lx-empty { margin: 0; padding: var(--cds-pad-xl); text-align: center; color: var(--lx-soft); border: 1px dashed var(--lx-line); border-radius: var(--cds-radius); }
+
+  .lx-ongoing { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--cds-gap-sm); min-height: 120px; }
+  .lx-mini { border: 1px solid var(--lx-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md); display: flex; flex-direction: column; gap: 4px; background: var(--lx-card); min-width: 0; }
+  .lx-mini a { color: var(--lx-ink); font-weight: var(--cds-font-weight-medium); text-decoration: none; overflow-wrap: anywhere; }
+  .lx-mini a:hover { text-decoration: underline; }
+  .lx-mini span { font-size: var(--cds-font-size-caption); color: var(--lx-soft); }
+
+  @media print { .lx-filters, .lx-cta { display: none; } }
+</style>
+</head>
+<body>
+<main class="lx-page">
+<div class="lx">
+  <header class="lx-head" id="intro">
+    <p class="lx-kicker">Lisboa · what's on</p>
+    <h1 class="lx-title">Lisbon social events</h1>
+    <p class="lx-note" id="refreshed">Last refreshed <span data-draw="fresh" data-source="events">—</span>, Lisbon time.</p>
+    <div class="lx-tiles" aria-hidden="true"></div>
+  </header>
+
+  <section id="agenda" class="lx-head">
+    <h2 class="lx-h2">Agenda</h2>
+    <div class="lx-filters">
+      <div class="lx-group" role="group" aria-label="View">
+        <button type="button" class="lx-chip" data-view="foryou" aria-pressed="true">For you</button>
+        <button type="button" class="lx-chip" data-view="all" aria-pressed="false">Show all</button>
+      </div>
+      <div class="lx-group">
+        <button type="button" class="lx-chip" data-toggle="lx-filterbox" aria-expanded="false" aria-pressed="false">More filters and search</button>
+        <button type="button" class="lx-chip" data-toggle="lx-overview" aria-expanded="false" aria-pressed="false">Numbers and chart</button>
+      </div>
+    </div>
+    <div class="lx-filters">
+      <div class="lx-group" role="group" aria-label="Sources">
+        <button type="button" class="lx-chip" data-src="Luma" aria-pressed="true"><i class="lx-dot"></i>Luma</button>
+        <button type="button" class="lx-chip" data-src="Meetup" aria-pressed="true"><i class="lx-dot"></i>Meetup</button>
+        <button type="button" class="lx-chip" data-src="Eventbrite" aria-pressed="true"><i class="lx-dot"></i>Eventbrite</button>
+        <button type="button" class="lx-chip" data-src="Visit Lisboa" aria-pressed="true"><i class="lx-dot"></i>Visit Lisboa</button>
+      </div>
+      <div class="lx-group" role="group" aria-label="Sign-ups">
+        <button type="button" class="lx-chip" data-going="" aria-pressed="true">Any sign-ups</button>
+        <button type="button" class="lx-chip" data-going="5+" aria-pressed="false">5+</button>
+        <button type="button" class="lx-chip" data-going="20+" aria-pressed="false">20+</button>
+        <button type="button" class="lx-chip" data-going="50+" aria-pressed="false">50+</button>
+      </div>
+      <div class="lx-group" role="group" aria-label="When">
+        <button type="button" class="lx-chip" data-when="" aria-pressed="true">Any day</button>
+        <button type="button" class="lx-chip" data-when="today" aria-pressed="false">Today</button>
+        <button type="button" class="lx-chip" data-when="week" aria-pressed="false">This week</button>
+        <button type="button" class="lx-chip" data-when="weekend" aria-pressed="false">Weekend</button>
+      </div>
+    </div>
+    <div class="lx-head" id="lx-filterbox" hidden>
+      <p class="lx-note" id="foryou-note">For you keeps founder, startup, tech and networking events, walks, hikes and sports, and anything with <span data-draw="crowd">—</span> or more sign-ups. Tours, pub crawls, fado dinners and kids' activities are left out. Press Show all to see everything.</p>
+      <div class="lx-filters">
+        <div class="lx-group">
+          <button type="button" class="lx-chip" data-free aria-pressed="false">Free only</button>
+          <button type="button" class="lx-chip" data-open aria-pressed="false">Hide sold out</button>
+        </div>
+      </div>
+      <div class="lx-filters">
+        <input class="lx-search" id="lx-q" type="search" placeholder="Search title, venue or host" aria-label="Search events">
+        <select class="dash-select" id="lx-cat" data-draw="cats" aria-label="Category" data-source="events"></select>
+        <select class="dash-select" id="lx-sort" aria-label="Sort">
+          <option value="date">Soonest first</option>
+          <option value="going">Most sign-ups</option>
+          <option value="price">Cheapest first</option>
+        </select>
+      </div>
+    </div>
+    <div class="lx-over" id="lx-overview" hidden>
+      <p class="lx-lead">Everything worth leaving the house for over the next five weeks, pulled from Luma, Meetup, Eventbrite and Visit Lisboa. The biggest crowd so far: <b data-draw="stat" data-source="summary" data-field="busiest" data-row="0">—</b>, with <b data-draw="stat" data-source="summary" data-field="busiest_going" data-row="0">—</b> signed up.</p>
+      <section class="lx-stats" id="totals">
+        <div class="lx-stat" id="stat-events" data-embeddable>
+          <span class="lx-stat-n dash-skeleton" data-draw="stat" data-source="summary" data-field="events" data-row="0">—</span>
+          <span class="lx-stat-l">Upcoming events</span><span class="lx-stat-s">Next five weeks</span>
+        </div>
+        <div class="lx-stat" id="stat-week" data-embeddable>
+          <span class="lx-stat-n dash-skeleton" data-draw="stat" data-source="summary" data-field="next7" data-row="0">—</span>
+          <span class="lx-stat-l">In the next 7 days</span><span class="lx-stat-s">Counted from the last refresh</span>
+        </div>
+        <div class="lx-stat" id="stat-free" data-embeddable>
+          <span class="lx-stat-n dash-skeleton" data-draw="stat" data-source="summary" data-field="free" data-row="0">—</span>
+          <span class="lx-stat-l">Free to attend</span><span class="lx-stat-s">Of the upcoming events</span>
+        </div>
+        <div class="lx-stat" id="stat-signups" data-embeddable>
+          <span class="lx-stat-n dash-skeleton" data-draw="stat" data-source="summary" data-field="signups" data-row="0">—</span>
+          <span class="lx-stat-l">People signed up</span><span class="lx-stat-s">Luma and Meetup only</span>
+        </div>
+      </section>
+      <section class="lx-panel" id="calendar" data-embeddable>
+        <h2 class="lx-h2">Events per day, next three weeks</h2>
+        <p class="lx-note">Bars are stacked by source. Press a day to see only that day; press it again to clear.</p>
+        <div class="lx-days dash-skeleton" data-draw="days" data-source="events"></div>
+      </section>
+    </div>
+    <div class="lx-list dash-skeleton" data-draw="list" data-source="events"></div>
+  </section>
+
+  <section class="lx-head" id="ongoing">
+    <h2 class="lx-h2">Running all season</h2>
+    <p class="lx-note">Exhibitions and long runs from Visit Lisboa that are open now. Go any day before the closing date.</p>
+    <div class="lx-ongoing dash-skeleton" data-draw="ongoing" data-source="events"></div>
+  </section>
+
+  <p class="lx-note" id="about">Sign-up counts are public on Luma and Meetup only; Eventbrite and Visit Lisboa do not publish them. Events that show a sign-up count below <span data-draw="min">—</span> are left out; events with no public count stay in. Luma events include the ones Hidden Events lists that Luma's own discover page leaves out; their prices are not collected. Prices are the lowest ticket listed, in euros. Instagram is not included: it shows events only to signed-in accounts and has no sign-up counts or ticket links. Times are Lisbon time.</p>
+</div>
+
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+
+  // Small stand-in for the dashboard runtime: loads events.json and runs the drawings.
+  const dash = (() => {
+    const draws = {}, calcs = {}, cache = {};
+    let state = {status: 'loading', data: []};
+    const api = {
+      colors: ['#3f7ae0', '#e87b43', '#4cb391', '#e6a23a'],
+      data(id) {
+        if (id === 'events') return state;
+        const c = calcs[id];
+        if (!c) return {status: 'missing', data: null};
+        if (state.status !== 'ok') return {status: state.status, data: null};
+        if (!(id in cache)) { try { cache[id] = c.fn(state.data); } catch (e) { return {status: 'error', data: null}; } }
+        return {status: 'ok', data: cache[id]};
+      },
+      calc(id, def) { calcs[id] = def; },
+      draw(name, fn) {
+        if (typeof fn === 'function') { draws[name] = fn; return; }
+        const f = draws[name]; if (!f) return;
+        document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => { if (!el.closest('[hidden]')) { try { f(el); } catch (e) { console.error(e); } } });
+      },
+      all() { Object.keys(draws).forEach((n) => api.draw(n)); },
+      load() {
+        fetch('events.json', {cache: 'no-store'}).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then((rows) => { state = {status: 'ok', data: rows}; }, () => { state = {status: 'error', data: []}; })
+          .then(() => { Object.keys(cache).forEach((k) => delete cache[k]); api.all(); });
+      },
+    };
+    return api;
+  })();
+
+  const SOURCES = ['Luma', 'Meetup', 'Eventbrite', 'Visit Lisboa'];
+  const CTA = {Luma: 'Register on Luma', Meetup: 'RSVP on Meetup', Eventbrite: 'Get tickets', 'Visit Lisboa': 'See details'};
+  const colorOf = (s) => dash.colors[SOURCES.indexOf(s) % dash.colors.length];
+  const st = window.lxState = {src: new Set(SOURCES), when: '', free: false, open: false, q: '', cat: '', sort: 'date', day: '', view: 'foryou', going: ''};
+
+  const num = d3.format(',');
+  const toUTC = (s) => { const p = String(s).split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); };
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const addDays = (s, n) => iso(new Date(toUTC(s).getTime() + n * 864e5));
+  const fmtDay = d3.utcFormat('%A %-d %B'), fmtShort = d3.utcFormat('%a %-d %b'), fmtTip = d3.utcFormat('%a %-d %b');
+  const today = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Lisbon'}).format(new Date());
+  const safe = (u) => /^https?:\/\//.test(u || '') ? u : null;
+  const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const mark = (e, id, field) => { e.setAttribute('data-source', 'events'); e.setAttribute('data-field', field); e.setAttribute('data-where', 'id=' + id); return e; };
+  function copyBtn(url, title) {
+    const b = h('button', 'lx-copy', 'Copy link'); b.type = 'button'; b.setAttribute('aria-label', 'Copy link to ' + title);
+    const done = (ok) => { b.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { b.textContent = 'Copy link'; }, 1600); };
+    const fallback = () => {
+      const t = document.createElement('textarea'); t.value = url; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      b.after(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      t.remove(); b.focus(); done(ok);
+    };
+    b.addEventListener('click', () => {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => done(true), fallback); else fallback();
+    });
+    return b;
+  }
+  const CROWD = 20;
+  const RANGES = {'5+': [5, Infinity], '20+': [20, Infinity], '50+': [50, Infinity]};
+  const SKIP = /\btours?\b|pub ?crawl|\bfado\b|escape game|\bkids?\b|\bbaby\b|\bfamily\b|children|christmas play/i;
+  const BIZ = /founder|startup|entrepreneur|\bai\b|investor|networking|unicorn|\btech\b|\bsaas\b/i;
+  const OUT = /\bhik(e|es|ing)\b|\bwalks?\b|\bwalking\b|\brun(s|ning)?\b|\bsurf|\btrail|\bclimb|\bsail|kayak|cycling|\bbike|volleyball|padel|outdoor|adventure/i;
+  const forYou = (r) => {
+    const hay = (r.title || '') + ' ' + (r.host || '');
+    if (SKIP.test(hay)) return false;
+    return BIZ.test(hay) || OUT.test(hay) || (r.going || 0) >= CROWD;
+  };
+  dash.draw('crowd', (el) => { el.textContent = CROWD; });
+  const MIN_GOING = 5;
+  const enough = (r) => r.going == null || r.going >= MIN_GOING;
+  const dated = (rows) => rows.filter((r) => r.ongoing !== 'yes' && r.date >= today() && enough(r));
+  dash.draw('min', (el) => { el.textContent = MIN_GOING; });
+  const fmtFresh = new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Lisbon', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false});
+  dash.draw('fresh', (el) => {
+    const g = dash.data('events');
+    const last = g.status === 'ok' ? d3.max(g.data, (r) => r.collected_at || '') : '';
+    const when = last ? new Date(last) : null;
+    el.textContent = when && !isNaN(when) ? fmtFresh.format(when) : '—';
+  });
+
+  dash.calc('summary', {
+    inputs: ['events'], title: 'Event totals',
+    description: 'Counts over the dated events in the file, leaving out events whose public sign-up count is below the minimum: how many, how many in the 7 days after the earliest date, how many free, total sign-ups, and the event with the most sign-ups.',
+    fn: (events) => {
+      const upcoming = events.filter((e) => e.ongoing !== 'yes' && (e.going == null || e.going >= MIN_GOING));
+      if (!upcoming.length) return [];
+      const first = upcoming.reduce((m, e) => (e.date < m ? e.date : m), upcoming[0].date);
+      const end = new Date(Date.parse(first + 'T00:00:00Z') + 6 * 864e5).toISOString().slice(0, 10);
+      const top = upcoming.reduce((m, e) => ((e.going || 0) > (m.going || 0) ? e : m), upcoming[0]);
+      return [{
+        events: upcoming.length,
+        next7: upcoming.filter((e) => e.date <= end).length,
+        free: upcoming.filter((e) => e.price_eur === 0).length,
+        signups: upcoming.reduce((s, e) => s + (e.going || 0), 0),
+        busiest: top.title, busiest_going: top.going || 0,
+      }];
+    },
+  });
+
+  dash.draw('stat', (el) => {
+    const g = dash.data('summary');
+    if (g.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    const row = g.status === 'ok' && g.data && g.data[0];
+    const v = row ? row[el.dataset.field] : null;
+    el.textContent = v == null ? '—' : (typeof v === 'number' ? num(v) : v);
+  });
+
+  function matches(r) {
+    if (!st.src.has(r.source)) return false;
+    if (st.view === 'foryou' && !forYou(r)) return false;
+    if (st.going) { const range = RANGES[st.going]; if (r.going == null || r.going < range[0] || r.going > range[1]) return false; }
+    if (st.free && r.price_eur !== 0) return false;
+    if (st.open && (r.status === 'Sold out' || r.status === 'Closed')) return false;
+    if (st.cat && r.category !== st.cat) return false;
+    if (st.q) {
+      const hay = (r.title + ' ' + r.venue + ' ' + r.host + ' ' + r.area + ' ' + r.address).toLowerCase();
+      if (!hay.includes(st.q)) return false;
+    }
+    return true;
+  }
+  function inWhen(r) {
+    const t = today();
+    if (st.day) return r.date === st.day;
+    if (st.when === 'today') return r.date === t;
+    const dow = (toUTC(t).getUTCDay() + 6) % 7;
+    const sunday = addDays(t, 6 - dow);
+    if (st.when === 'week') return r.date <= sunday;
+    if (st.when === 'weekend') return r.date >= addDays(sunday, -2) && r.date <= sunday;
+    return true;
+  }
+  const redraw = () => { dash.draw('days'); dash.draw('shown'); dash.draw('list'); };
+
+  dash.draw('cats', (sel) => {
+    const g = dash.data('events');
+    const cats = g.status === 'ok' ? Array.from(new Set(dated(g.data).map((r) => r.category))).sort() : [];
+    sel.replaceChildren(new Option('All categories', ''), ...cats.map((c) => new Option(c)));
+    sel.value = cats.includes(st.cat) ? st.cat : '';
+    sel.onchange = () => { st.cat = sel.value; redraw(); };
+  });
+
+  dash.draw('shown', (el) => {
+    const g = dash.data('events');
+    el.textContent = g.status === 'ok' ? num(dated(g.data).filter((r) => matches(r) && inWhen(r)).length) : '—';
+  });
+
+  dash.draw('days', (el) => {
+    const g = dash.data('events');
+    if (g.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    if (g.status !== 'ok') { el.replaceChildren(h('p', 'lx-empty', g.status === 'error' ? 'The events file could not be loaded.' : '—')); return; }
+    const t = today();
+    const days = d3.range(21).map((i) => addDays(t, i));
+    const rows = dated(g.data).filter(matches);
+    const byDay = d3.rollup(rows, (v) => d3.rollup(v, (x) => x.length, (r) => r.source), (r) => r.date);
+    const total = (d) => d3.sum(SOURCES, (s) => (byDay.get(d) && byDay.get(d).get(s)) || 0);
+    const W = Math.max(280, el.clientWidth), H = 170, m = {t: 18, r: 4, b: 34, l: 4};
+    const x = d3.scaleBand().domain(days).range([m.l, W - m.r]).paddingInner(W < 520 ? 0.25 : 0.35);
+    const y = d3.scaleLinear().domain([0, Math.max(1, d3.max(days, total))]).range([H - m.b, m.t]);
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img')
+      .attr('aria-label', 'Number of events on each of the next 21 days, stacked by source');
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', H - m.b + 0.5).attr('y2', H - m.b + 0.5).style('stroke', 'var(--cds-chart-axis)');
+    const tip = h('div', 'lx-tip'); tip.hidden = true;
+    const letter = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    days.forEach((d) => {
+      const dt = toUTC(d), wknd = dt.getUTCDay() === 0 || dt.getUTCDay() === 6, n = total(d);
+      const col = svg.append('g').attr('class', 'lx-col').attr('tabindex', 0).attr('role', 'button')
+        .attr('aria-pressed', st.day === d).attr('aria-label', `${fmtTip(dt)}: ${n} events`)
+        .style('opacity', st.day && st.day !== d ? 0.3 : 1);
+      col.append('rect').attr('x', x(d) - x.step() * x.paddingInner() / 2).attr('y', 0).attr('width', x.step()).attr('height', H).style('fill', 'transparent');
+      let acc = 0;
+      SOURCES.forEach((s) => {
+        const c = (byDay.get(d) && byDay.get(d).get(s)) || 0;
+        if (!c) return;
+        col.append('rect').attr('x', x(d)).attr('width', x.bandwidth()).attr('y', y(acc + c)).attr('height', Math.max(0, y(acc) - y(acc + c) - 1)).attr('rx', 2).style('fill', colorOf(s));
+        acc += c;
+      });
+      if (n) col.append('text').attr('x', x(d) + x.bandwidth() / 2).attr('y', y(n) - 5).attr('text-anchor', 'middle').text(n);
+      col.append('text').attr('class', wknd ? 'lx-wk' : null).attr('x', x(d) + x.bandwidth() / 2).attr('y', H - m.b + 14).attr('text-anchor', 'middle').text(letter[dt.getUTCDay()]);
+      col.append('text').attr('class', wknd ? 'lx-wk' : null).attr('x', x(d) + x.bandwidth() / 2).attr('y', H - m.b + 28).attr('text-anchor', 'middle').text(dt.getUTCDate());
+      const show = () => {
+        tip.replaceChildren(h('b', null, fmtTip(dt) + ' · ' + n + (n === 1 ? ' event' : ' events')),
+          ...SOURCES.filter((s) => byDay.get(d) && byDay.get(d).get(s)).map((s) => h('span', null, s + ': ' + byDay.get(d).get(s))));
+        tip.hidden = false;
+        const left = Math.min(Math.max(0, x(d) + x.bandwidth() / 2 - tip.offsetWidth / 2), el.clientWidth - tip.offsetWidth);
+        tip.style.left = left + 'px'; tip.style.top = Math.max(0, y(n) - tip.offsetHeight - 22) + 'px';
+      };
+      const pick = () => { st.day = st.day === d ? '' : d; redraw(); };
+      col.on('pointerenter', show).on('focus', show).on('pointerleave', () => { tip.hidden = true; }).on('blur', () => { tip.hidden = true; })
+        .on('click', pick).on('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); } });
+    });
+    el.replaceChildren(svg.node(), tip);
+  });
+
+  const mapsUrl = (r) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([r.venue, r.address && r.address !== r.venue ? r.address : '', r.area && !(r.address || '').includes(r.area) ? r.area : ''].filter(Boolean).join(', '));
+  // Listing descriptions arrive with Markdown marks; show them as plain text.
+  const mdStrip = (s) => String(s).replace(/\\([\\`*_{}\[\]()#+\-.!|>~])/g, '$1').replace(/!?\[([^\]]*)\]\((?:[^()\s]|\([^()]*\))*\)/g, '$1').replace(/\[([^\]]*)$/, '$1').replace(/<\/?[a-z][^>]*>/gi, '').replace(/(^|\s)#{1,6}\s+/g, '$1').replace(/`/g, '');
+  const mdParts = (s) => mdStrip(s).split(/\*\*|__/).map((p, i) => [i % 2 === 1, p.replace(/\*+/g, '')]).filter((x) => x[1]);
+  function card(r, showDate) {
+    const a = h('article', 'lx-card'); a.style.setProperty('--lx-c', colorOf(r.source));
+    const when = h('div', 'lx-when');
+    when.append(h('b', null, r.time || 'All day'));
+    if (showDate) when.append(h('span', null, fmtShort(toUTC(r.date))));
+    const main = h('div', 'lx-main'), tags = h('div', 'lx-tags');
+    const src = h('span', 'lx-src'); src.append(h('i', 'lx-dot'), document.createTextNode(r.source));
+    tags.append(src, h('span', null, r.category));
+    if (r.status) tags.append(mark(h('span', 'lx-flag ' + (r.status === 'Sold out' || r.status === 'Closed' ? 'lx-flag-bad' : r.status === 'Approval needed' ? 'lx-flag-soft' : 'lx-flag-warn'), r.status), r.id, 'status'));
+    const title = h('h4'), url = safe(r.url);
+    if (url) { const l = h('a', null, r.title); l.href = url; l.target = '_blank'; l.rel = 'noopener'; title.append(l); } else title.textContent = r.title;
+    mark(title, r.id, 'title');
+    const meta = h('p', 'lx-meta');
+    const place = [r.address && r.address !== r.venue ? r.address : '', r.area && !(r.address || '').includes(r.area) ? r.area : ''].filter(Boolean).join(', ');
+    if (r.venue || place) {
+      const where = h('a', 'lx-map'); where.href = mapsUrl(r); where.target = '_blank'; where.rel = 'noopener'; where.title = 'Open in Google Maps';
+      if (r.venue) where.append(h('b', null, r.venue));
+      if (place) where.append(document.createTextNode((r.venue ? ' · ' : '') + place));
+      meta.append(where);
+    }
+    if (r.host) meta.append(document.createTextNode((r.venue || place ? ' · ' : '') + 'by ' + r.host));
+    main.append(title, meta);
+    if (r.summary) { const sum = h('p', 'lx-sum'); sum.textContent = mdParts(r.summary).map((x) => x[1]).join('').replace(/\s+/g, ' ').trim(); main.append(sum); }
+    const side = h('div', 'lx-side'), facts = h('div', 'lx-facts');
+    facts.append(mark(h('span', 'lx-price' + (r.price_eur === 0 ? ' lx-price-free' : r.price_eur == null ? ' lx-price-na' : ''), r.price_eur == null ? 'Price on listing' : r.price_label), r.id, 'price_label'));
+    const going = h('div', 'lx-going');
+    if (r.going != null) {
+      const line = h('span'); line.append(mark(h('b', null, num(r.going)), r.id, 'going'), document.createTextNode(r.capacity ? ' of ' + num(r.capacity) + ' going' : ' going'));
+      going.append(line);
+      if (r.capacity) { const bar = h('div', 'lx-bar'), fill = h('i'); fill.style.width = Math.min(100, Math.round(r.going / r.capacity * 100)) + '%'; bar.append(fill); going.append(bar); }
+      else if (r.spots_left != null && r.spots_left > 0) going.append(h('span', null, num(r.spots_left) + ' spots left'));
+    } else going.append(h('span', null, r.source === 'Luma' ? 'Guest list hidden' : 'Sign-ups not public'));
+    facts.append(going);
+    side.append(facts);
+    if (url) { const c = h('a', 'lx-cta', (CTA[r.source] || 'Open') + ' →'); c.href = url; c.target = '_blank'; c.rel = 'noopener'; const acts = h('div', 'lx-acts'); acts.append(copyBtn(url, r.title), c); side.append(acts); }
+    a.append(when, tags, main, side);
+    return a;
+  }
+
+  dash.draw('list', (el) => {
+    const g = dash.data('events');
+    if (g.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    if (g.status !== 'ok') { el.replaceChildren(h('p', 'lx-empty', g.status === 'error' ? 'The events file could not be loaded.' : '—')); return; }
+    const rows = dated(g.data).filter((r) => matches(r) && inWhen(r));
+    if (!rows.length) { el.replaceChildren(h('p', 'lx-empty', 'No events match these filters. Clear a filter or pick another day.')); return; }
+    const out = [];
+    if (st.sort === 'date') {
+      const t = today();
+      d3.groups(rows, (r) => r.date).sort((a, b) => d3.ascending(a[0], b[0])).forEach(([d, list]) => {
+        const head = h('div', 'lx-day'); head.append(h('h3', null, fmtDay(toUTC(d))));
+        if (d === t) head.append(h('em', null, 'Today')); else if (d === addDays(t, 1)) head.append(h('em', null, 'Tomorrow'));
+        head.append(h('span', null, list.length + (list.length === 1 ? ' event' : ' events')));
+        out.push(head);
+        list.sort((a, b) => d3.ascending(a.time || '99', b.time || '99')).forEach((r) => out.push(card(r, false)));
+      });
+    } else {
+      const key = st.sort === 'going' ? (a, b) => d3.descending(a.going == null ? -1 : a.going, b.going == null ? -1 : b.going)
+        : (a, b) => d3.ascending(a.price_eur == null ? Infinity : a.price_eur, b.price_eur == null ? Infinity : b.price_eur) || d3.ascending(a.date, b.date);
+      rows.slice().sort(key).forEach((r) => out.push(card(r, true)));
+    }
+    el.replaceChildren(...out);
+  });
+
+  dash.draw('ongoing', (el) => {
+    const g = dash.data('events');
+    if (g.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    if (g.status !== 'ok') { el.replaceChildren(h('p', 'lx-empty', g.status === 'error' ? 'The events file could not be loaded.' : '—')); return; }
+    const t = today();
+    const rows = g.data.filter((r) => r.ongoing === 'yes' && (!r.end_date || r.end_date >= t)).sort((a, b) => d3.ascending(a.end_date, b.end_date));
+    if (!rows.length) { el.replaceChildren(h('p', 'lx-empty', 'Nothing long-running is listed right now.')); return; }
+    el.replaceChildren(...rows.map((r) => {
+      const c = h('div', 'lx-mini'), url = safe(r.url);
+      const a = h(url ? 'a' : 'b', null, r.title); if (url) { a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
+      c.append(mark(a, r.id, 'title'));
+      if (r.venue) { const w = h('a', 'lx-map', r.venue); w.href = mapsUrl(r); w.target = '_blank'; w.rel = 'noopener'; w.title = 'Open in Google Maps'; c.append(w); }
+      c.append(h('span', null, (r.end_date ? 'Until ' + fmtShort(toUTC(r.end_date)) + ' ' + r.end_date.slice(0, 4) : 'Open run') + (r.price_eur === 0 ? ' · Free' : '')));
+      if (url) c.append(copyBtn(url, r.title));
+      return c;
+    }));
+  });
+
+  document.querySelectorAll('.lx-chip[data-src]').forEach((b) => {
+    b.style.setProperty('--lx-c', colorOf(b.dataset.src));
+    b.addEventListener('click', () => {
+      const s = b.dataset.src;
+      if (st.src.has(s)) st.src.delete(s); else st.src.add(s);
+      b.setAttribute('aria-pressed', st.src.has(s));
+      redraw();
+    });
+  });
+  document.querySelectorAll('.lx-chip[data-when]').forEach((b) => b.addEventListener('click', () => {
+    st.when = b.dataset.when; st.day = '';
+    document.querySelectorAll('.lx-chip[data-when]').forEach((o) => o.setAttribute('aria-pressed', o === b));
+    redraw();
+  }));
+  document.querySelectorAll('.lx-chip[data-toggle]').forEach((b) => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', open); b.setAttribute('aria-pressed', open);
+    document.querySelectorAll('#' + b.dataset.toggle).forEach((box) => { box.hidden = !open; });
+    if (open) ['stat', 'days', 'cats'].forEach((n) => dash.draw(n));
+  }));
+  document.querySelectorAll('.lx-chip[data-view]').forEach((b) => b.addEventListener('click', () => {
+    st.view = b.dataset.view;
+    document.querySelectorAll('.lx-chip[data-view]').forEach((o) => o.setAttribute('aria-pressed', o === b));
+    redraw();
+  }));
+  document.querySelectorAll('.lx-chip[data-going]').forEach((b) => b.addEventListener('click', () => {
+    st.going = b.dataset.going;
+    document.querySelectorAll('.lx-chip[data-going]').forEach((o) => o.setAttribute('aria-pressed', o === b));
+    redraw();
+  }));
+  document.querySelectorAll('.lx-chip[data-free]').forEach((b) => b.addEventListener('click', () => { st.free = !st.free; b.setAttribute('aria-pressed', st.free); redraw(); }));
+  document.querySelectorAll('.lx-chip[data-open]').forEach((b) => b.addEventListener('click', () => { st.open = !st.open; b.setAttribute('aria-pressed', st.open); redraw(); }));
+  document.querySelectorAll('#lx-q').forEach((i) => i.addEventListener('input', () => { st.q = i.value.trim().toLowerCase(); redraw(); }));
+  document.querySelectorAll('#lx-sort').forEach((s) => s.addEventListener('change', () => { st.sort = s.value; dash.draw('list'); }));
+
+  dash.all();
+  dash.load();
+  let lxW = window.innerWidth;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lxW) { lxW = window.innerWidth; dash.draw('days'); } });
+</script>
+</body>
+</html>
