@@ -181,8 +181,18 @@
   .lx-when .lx-src { font-size: var(--cds-font-size-caption); font-weight: 400; color: var(--lx-soft); white-space: nowrap; }
   .lx-when .lx-dot { width: 7px; height: 7px; }
   .lx-tags { width: 118px; }
+  .lx-copy { display: inline-flex; align-items: center; gap: 6px; }
+  .lx-copy svg { display: none; }
   @media (max-width: 900px) {
-    .lx-card { grid-template-columns: 88px minmax(0, 1fr) auto; }
+    .lx-card { grid-template-columns: 76px minmax(0, 1fr) auto; column-gap: 8px; }
+    .lx-when .lx-src { font-size: 0.75rem; gap: 5px; }
+    .lx-card .lx-acts { gap: 6px; }
+    .lx-card .lx-copy { width: 28px; height: 28px; padding: 0; justify-content: center; }
+    .lx-card .lx-copy svg { display: block; }
+    .lx-card .lx-copy .lx-copy-t { display: none; }
+    .lx-card .lx-copy.lx-flash { width: auto; padding: 0 10px; }
+    .lx-card .lx-copy.lx-flash .lx-copy-t { display: inline; }
+    .lx-card .lx-copy.lx-flash svg { display: none; }
     .lx-tags { width: auto; }
     .lx-tags:empty { display: none; }
   }
@@ -340,8 +350,13 @@
   const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const mark = (e, id, field) => { e.setAttribute('data-source', 'events'); e.setAttribute('data-field', field); e.setAttribute('data-where', 'id=' + id); return e; };
   function copyBtn(url, title) {
-    const b = h('button', 'lx-copy', 'Copy link'); b.type = 'button'; b.setAttribute('aria-label', 'Copy link to ' + title);
-    const done = (ok) => { b.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { b.textContent = 'Copy link'; }, 1600); };
+    const b = h('button', 'lx-copy'), label = h('span', 'lx-copy-t', 'Copy link'); b.type = 'button'; b.title = 'Copy link'; b.setAttribute('aria-label', 'Copy link to ' + title);
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '15'); svg.setAttribute('height', '15'); svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+    ['M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5', 'M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5'].forEach((dd) => { const pth = document.createElementNS(NS, 'path'); pth.setAttribute('d', dd); svg.append(pth); });
+    b.append(svg, label);
+    const done = (ok) => { label.textContent = ok ? 'Copied' : 'Copy failed'; b.classList.add('lx-flash'); setTimeout(() => { label.textContent = 'Copy link'; b.classList.remove('lx-flash'); }, 1600); };
     const fallback = () => {
       const t = document.createElement('textarea'); t.value = url; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
       b.after(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
